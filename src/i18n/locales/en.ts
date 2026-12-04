@@ -22,7 +22,7 @@ const en: typeof ru = {
         rate: 'Rate, % a year',
         capitalization: 'Compounding',
         cap: {
-            none: 'None, interest at the end',
+            none: 'No capitalization',
             day: 'Daily',
             month: 'Monthly',
             month2: 'Every 2 months',

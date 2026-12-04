@@ -44,6 +44,20 @@ watch([input, goal], () => {
     }, 300);
 }, { deep: true });
 
+// On a phone the language shows only the globe, so the switches stay in one line with the title.
+// На телефоне язык показывается одним глобусом, чтобы переключатели остались в одной строке с заголовком.
+const narrow = ref(false);
+let narrowQuery: MediaQueryList | null = null;
+const syncNarrow = (): void => {
+    narrow.value = !!narrowQuery?.matches;
+};
+onMounted(() => {
+    narrowQuery = window.matchMedia('(max-width: 600px)');
+    syncNarrow();
+    narrowQuery.addEventListener('change', syncNarrow);
+});
+onBeforeUnmount(() => narrowQuery?.removeEventListener('change', syncNarrow));
+
 const { t } = useI18n();
 watchEffect(() => {
     document.title = t('app.title');
@@ -69,14 +83,14 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
 <template>
     <div class="page">
         <header class="head">
-            <div class="head__text">
+            <div class="head__row">
                 <h1 class="head__title">{{ t('app.title') }}</h1>
-                <p class="head__lead">{{ t('app.lead') }}</p>
+                <div class="head__tools">
+                    <TaoLanguageSwitch v-model="prefs.locale.value" :languages="['ru', 'en']" :apply="false" :icon-only="narrow" />
+                    <TaoThemeToggle v-model="prefs.mode.value" system :apply="false" />
+                </div>
             </div>
-            <div class="head__tools">
-                <TaoLanguageSwitch v-model="prefs.locale.value" :languages="['ru', 'en']" :apply="false" />
-                <TaoThemeToggle v-model="prefs.mode.value" system :apply="false" />
-            </div>
+            <p class="head__lead">{{ t('app.lead') }}</p>
         </header>
 
         <main class="main">
@@ -103,19 +117,26 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
 }
 
 .head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--tao-space-3) var(--tao-space-5);
-    align-items: flex-start;
-    justify-content: space-between;
     margin-bottom: var(--tao-space-6);
 }
 
+/* the title and the switches share one line, centred on each other; the lead goes under both / заголовок и переключатели в одной строке, по центру друг друга; подпись под ними */
+.head__row {
+    display: flex;
+    gap: var(--tao-space-3) var(--tao-space-5);
+    align-items: center;
+    justify-content: space-between;
+}
+
 .head__title {
+    flex: 1 1 0;
+    min-width: 0;
     margin: 0;
     color: var(--tao-color-text-strong);
-    font-size: var(--tao-heading-3);
+    /* never wraps and never pushes the switches down: it gets smaller instead / не переносится и не гонит переключатели вниз: уменьшается */
+    font-size: clamp(16px, 5.6vw, var(--tao-heading-3));
     line-height: var(--tao-line-height-heading);
+    white-space: nowrap;
 }
 
 .head__lead {
@@ -124,6 +145,7 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
 }
 
 .head__tools {
+    flex: none;
     display: flex;
     gap: var(--tao-space-2);
     align-items: center;
@@ -202,6 +224,10 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
 @media (max-width: 600px) {
     .page {
         padding-inline: var(--tao-space-3);
+    }
+
+    .head__row {
+        gap: var(--tao-space-3);
     }
 }
 </style>

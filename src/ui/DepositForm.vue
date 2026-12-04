@@ -149,10 +149,16 @@ const skipped = computed(() => result.value?.skipped ?? 0);
                 </TaoFormField>
             </div>
 
-            <TaoFormField :label="t('form.amount')">
-                <TaoInputNumber v-model="amount" :min="0" :step="10_000" :precision="2" :controls="false" :format="amountText" :read-only="solving('amount')" />
-                <template v-if="solving('amount')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
-            </TaoFormField>
+            <div class="form__pair">
+                <TaoFormField :label="t('form.amount')">
+                    <TaoInputNumber v-model="amount" :min="0" :step="10_000" :precision="2" :controls="false" :format="amountText" :read-only="solving('amount')" />
+                    <template v-if="solving('amount')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
+                </TaoFormField>
+                <TaoFormField :label="t('form.rate')">
+                    <TaoInputNumber v-model="ratePercent" :min="0" :max="9999" :step="0.1" :precision="4" :format="decimal" :read-only="solving('rate')" />
+                    <template v-if="solving('rate')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
+                </TaoFormField>
+            </div>
 
             <TaoFormField :label="t('form.term')" :hint="closes">
                 <div class="form__term">
@@ -165,18 +171,13 @@ const skipped = computed(() => result.value?.skipped ?? 0);
             </TaoFormField>
 
             <div class="form__pair">
-                <TaoFormField :label="t('form.rate')">
-                    <TaoInputNumber v-model="ratePercent" :min="0" :max="9999" :step="0.1" :precision="4" :format="decimal" :read-only="solving('rate')" />
-                    <template v-if="solving('rate')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
-                </TaoFormField>
                 <TaoFormField :label="t('form.opened')">
                     <TaoDate v-model="input.opened" editable />
                 </TaoFormField>
+                <TaoFormField :label="t('form.capitalization')">
+                    <TaoSelect v-model="input.capitalization" :items="capItems" :clearable="false" />
+                </TaoFormField>
             </div>
-
-            <TaoFormField :label="t('form.capitalization')">
-                <TaoSelect v-model="input.capitalization" :items="capItems" :clearable="false" />
-            </TaoFormField>
 
             <div class="form__more">
                 <TaoSpoiler :title="flowsTitle">
@@ -298,11 +299,5 @@ const skipped = computed(() => result.value?.skipped ?? 0);
 
 .form__add {
     justify-self: start;
-}
-
-@media (max-width: 520px) {
-    .form__pair {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 </style>
