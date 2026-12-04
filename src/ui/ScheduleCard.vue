@@ -9,19 +9,20 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { TaoButton, TaoCard, TaoTable, toast, type TaoTableColumn } from '@1337exp/taoui';
 import { plural, useI18n } from '@/i18n';
 import { day, dayShort, money, signed } from '@/app/format';
-import { MOCK_RESULT } from '@/app/mock';
+import { result as counted } from '@/app/calc';
 import type { ScheduleRow } from '@/core/types';
 
 const { t } = useI18n();
-const result = MOCK_RESULT;
+/** The card is shown only with a result (see App.vue). / Карточка видна только с результатом. */
+const result = computed(() => counted.value!);
 
 type Row = ScheduleRow & { id: number };
-const rows = computed<Row[]>(() => result.rows.map((row, index) => ({ ...row, id: index + 1 })));
+const rows = computed<Row[]>(() => result.value.rows.map((row, index) => ({ ...row, id: index + 1 })));
 /** A long calendar shows its first year; the rest opens on a button, not in a scroll inside the page. / Длинный график показывает первый год. */
 const FIRST = 12;
 const all = ref(false);
 const shown = computed(() => (all.value ? rows.value : rows.value.slice(0, FIRST)));
-const hasFlows = computed(() => result.rows.some((row) => row.flow !== 0));
+const hasFlows = computed(() => result.value.rows.some((row) => row.flow !== 0));
 
 // a phone keeps three columns in a row instead of turning every row into a tall card
 // на телефоне три столбца в строку, а не высокая карточка на каждую строку
@@ -42,7 +43,7 @@ const columns = computed<TaoTableColumn<Row>[]>(() => [
     { id: 'balance', label: t('schedule.balance'), align: 'right' },
 ]);
 
-const lead = computed(() => t('schedule.lead', [plural('period', result.rows.length), day(result.opened), day(result.closes)]));
+const lead = computed(() => t('schedule.lead', [plural('period', result.value.rows.length), day(result.value.opened), day(result.value.closes)]));
 
 async function copyTable(): Promise<void> {
     const head = columns.value.map((column) => column.label);
@@ -150,11 +151,7 @@ async function copyTable(): Promise<void> {
 }
 
 @media (max-width: 600px) {
-    .schedule__more {
-    justify-self: start;
-}
-
-.schedule__total {
+    .schedule__total {
         grid-template-columns: 1fr auto;
         gap: var(--tao-space-2) var(--tao-space-4);
     }

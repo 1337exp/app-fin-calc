@@ -4,15 +4,16 @@
  * Ответ: сумма в конце срока (или, в режиме цели, что подобрано), из чего она сложилась, и два тихих действия.
  */
 import { computed } from 'vue';
-import { TaoButton, TaoCard, TaoDivider, TaoSparkline, toast } from '@1337exp/taoui';
+import { TaoButton, TaoCard, TaoDivider, TaoSparkline, confirm, toast } from '@1337exp/taoui';
 import { plural, useI18n } from '@/i18n';
 import { money, percent } from '@/app/format';
-import { MOCK_RESULT, MOCK_SOLVED } from '@/app/mock';
+import { counted, result, solved, trouble } from '@/app/calc';
+import { linkOf } from '@/app/persist';
 import { goal, input, reset } from '@/app/state';
+import type { DepositResult } from '@/core/types';
 import ShareBar from './ShareBar.vue';
 
 const { t } = useI18n();
-const result = MOCK_RESULT;
 
 const isGoal = computed(() => goal.mode === 'goal');
 const heroLabel = computed(() => {
@@ -20,45 +21,75 @@ const heroLabel = computed(() => {
     return t(goal.solve === 'amount' ? 'result.needAmount' : goal.solve === 'rate' ? 'result.needRate' : 'result.needTerm');
 });
 const heroValue = computed(() => {
-    if (!isGoal.value) return money(result.final);
-    if (goal.solve === 'amount') return money(MOCK_SOLVED.amount);
-    if (goal.solve === 'rate') return percent(MOCK_SOLVED.rate);
-    return `${MOCK_SOLVED.term} ${t(`form.unit.${input.termUnit}`)}`;
+    const r = result.value;
+    if (!r) return '';
+    if (!isGoal.value || !solved.value) return money(r.final);
+    if (goal.solve === 'amount') return money(solved.value.value);
+    if (goal.solve === 'rate') return percent(solved.value.value);
+    const unit = counted.value?.termUnit ?? input.termUnit;
+    return `${solved.value.value} ${t(`form.unit.${unit}`)}`;
 });
+
+const taxed = computed(() => !!counted.value?.tax.on);
+/** What the person keeps of the interest. / Что остаётся от процентов. */
+const income = (r: DepositResult): number => r.interest - (taxed.value ? r.tax : 0);
 
 const parts = computed(() => {
+    const r = result.value!;
     const list = [
-        { id: 'invested', label: t('result.invested'), value: result.invested, color: 'color-mix(in oklab, var(--tao-color-text) 40%, transparent)' },
-        { id: 'interest', label: t('result.interest'), value: result.interest, color: 'var(--tao-color-success)' },
+        { id: 'invested', label: t('result.invested'), value: r.invested, color: 'color-mix(in oklab, var(--tao-color-text) 40%, transparent)' },
+        { id: 'interest', label: t('result.interest'), value: r.interest, color: 'var(--tao-color-success)' },
     ];
-    if (input.tax.on) list.push({ id: 'tax', label: t('result.tax'), value: -result.tax, color: 'var(--tao-color-danger)' });
+    if (taxed.value) list.push({ id: 'tax', label: t('result.tax'), value: -r.tax, color: 'var(--tao-color-danger)' });
     return list;
 });
-const extra = computed(() => result.interest - result.simpleInterest);
-const balances = computed(() => [result.invested, ...result.rows.map((row) => row.balance)]);
+const extra = computed(() => (result.value ? Math.round((result.value.interest - result.value.simpleInterest) * 100) / 100 : 0));
+const balances = computed(() => (result.value ? [counted.value?.amount ?? 0, ...result.value.rows.map((row) => row.balance)] : []));
+/** The gain on the money put in, after the tax when it is on. / Прирост к вложенному, после налога, если он учтён. */
+const gain = computed(() => (result.value ? income(result.value) / result.value.contributed : 0));
 
 async function copyLink(): Promise<void> {
+    const link = linkOf(`${location.origin}${location.pathname}`, input, goal);
     try {
-        await navigator.clipboard.writeText(location.href);
+        await navigator.clipboard.writeText(link);
         toast.success(t('result.copied'));
     } catch {
         // the clipboard is refused (no focus, no permission): nothing to say but the link itself / буфер недоступен
-        toast.info(location.href);
+        toast.info(link);
     }
+}
+
+async function askReset(): Promise<void> {
+    const yes = await confirm({ title: t('result.resetAsk'), message: t('result.resetText'), ok: t('result.reset'), tone: 'danger' });
+    if (yes) reset();
 }
 </script>
 
 <template>
     <TaoCard class="result" :aria-label="t('result.title')">
-        <div class="result__body">
+        <div v-if="!result" class="result__body">
+            <p class="result__trouble" aria-live="polite">{{ t(`result.trouble.${trouble ?? 'nothing'}`) }}</p>
+            <div class="result__actions">
+                <TaoButton variant="ghost" tone="danger" icon="reset" @click="askReset">{{ t('result.reset') }}</TaoButton>
+            </div>
+        </div>
+        <div v-else class="result__body">
             <div class="result__hero" aria-live="polite">
                 <span class="result__label">{{ heroLabel }}</span>
                 <strong class="result__value num">{{ heroValue }}</strong>
-                <span class="result__sub">
-                    <span class="num">{{ t('result.income', [money(result.interest - result.tax)]) }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span class="num">{{ t('result.effective', [percent(result.effectiveRate)]) }}</span>
-                </span>
+                <span v-if="isGoal" class="result__reached num">{{ t('result.reached', [money(result.final - (taxed ? result.tax : 0))]) }}</span>
+            </div>
+
+            <div class="result__stats">
+                <div class="result__stat">
+                    <span class="result__caption">{{ taxed ? t('result.incomeNet') : t('result.income') }}</span>
+                    <strong class="result__income num">+{{ money(income(result)) }}</strong>
+                    <span class="result__gain num">{{ t('result.gain', [`+${percent(gain)}`]) }}</span>
+                </div>
+                <div class="result__stat">
+                    <span class="result__caption">{{ t('result.effective') }}</span>
+                    <strong class="result__rate num">{{ t('result.perYear', [percent(result.effectiveRate)]) }}</strong>
+                </div>
             </div>
 
             <ShareBar :parts="parts.filter((part) => part.value > 0)" :label="t('result.share')" />
@@ -68,11 +99,11 @@ async function copyLink(): Promise<void> {
                     <dt><span class="result__dot" :style="{ background: part.color }" aria-hidden="true" />{{ part.label }}</dt>
                     <dd class="num">{{ money(part.value) }}</dd>
                 </div>
-                <template v-if="input.tax.on">
+                <template v-if="taxed">
                     <TaoDivider />
                     <div class="result__part result__part--strong">
                         <dt>{{ t('result.net') }}</dt>
-                        <dd class="num">{{ money(result.interest - result.tax) }}</dd>
+                        <dd class="num">{{ money(income(result)) }}</dd>
                     </div>
                 </template>
             </dl>
@@ -86,7 +117,7 @@ async function copyLink(): Promise<void> {
 
             <div class="result__actions">
                 <TaoButton variant="ghost" tone="neutral" icon="link" @click="copyLink">{{ t('result.copyLink') }}</TaoButton>
-                <TaoButton variant="ghost" tone="neutral" icon="reset" @click="reset">{{ t('result.reset') }}</TaoButton>
+                <TaoButton variant="ghost" tone="danger" icon="reset" @click="askReset">{{ t('result.reset') }}</TaoButton>
             </div>
         </div>
     </TaoCard>
@@ -120,11 +151,38 @@ async function copyLink(): Promise<void> {
     letter-spacing: -0.01em;
 }
 
-.result__sub {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--tao-space-2);
+.result__reached,
+.result__trouble {
+    margin: 0;
     color: var(--tao-color-text);
+}
+
+.result__stats {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--tao-space-4);
+}
+
+.result__stat {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+}
+
+.result__income,
+.result__rate {
+    color: var(--tao-color-text-strong);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.result__income,
+.result__gain {
+    color: var(--tao-color-success);
+}
+
+.result__gain {
+    font-size: 13px;
 }
 
 .result__parts {

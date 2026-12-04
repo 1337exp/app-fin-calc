@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import {
     TaoButton,
     TaoCard,
+    TaoCombobox,
     TaoDate,
     TaoFormField,
     TaoInputNumber,
@@ -19,41 +20,48 @@ import {
     TaoTag,
 } from '@1337exp/taoui';
 import { plural, useI18n } from '@/i18n';
-import { day, percent, whole } from '@/app/format';
-import { MOCK_RESULT, MOCK_SOLVED } from '@/app/mock';
-import { goal, input, type Solve } from '@/app/state';
-import type { Capitalization, TermUnit } from '@/core/types';
+import { amount as amountText, day, decimal, percent, regionName } from '@/app/format';
+import { result, solved, taxYear } from '@/app/calc';
+import { newFlowId } from '@/app/persist';
+import { browserLanguages, goal, input, type Solve } from '@/app/state';
+import { presetById, ruKeyRate, sortPresets } from '@/core/tax';
+import { CAPITALIZATIONS, type TermUnit } from '@/core/types';
 
 const { t } = useI18n();
 
-const CAPS: Capitalization[] = ['none', 'day', 'month', 'month2', 'quarter', 'month4', 'half', 'year'];
-const capItems = computed(() => CAPS.map((id) => ({ id, label: t(`form.cap.${id}`) })));
+const capItems = computed(() => CAPITALIZATIONS.map((id) => ({ id, label: t(`form.cap.${id}`) })));
 const UNITS: TermUnit[] = ['day', 'month', 'year'];
 
 const isGoal = computed(() => goal.mode === 'goal');
 const solving = (what: Solve): boolean => isGoal.value && goal.solve === what;
 
+/** A found value shows in its field; an unreachable goal leaves the field empty. / Подобранное видно в своём поле. */
+const found = (what: Solve): number | null => (solved.value && goal.solve === what ? solved.value.value : null);
+
 // the rate is a fraction in the state and a percent on the screen / ставка долей в состоянии и процентом на экране
 const ratePercent = computed<number | null>({
-    get: () => (solving('rate') ? Math.round(MOCK_SOLVED.rate * 1e4) / 100 : Math.round(input.rate * 1e6) / 1e4),
+    get: () => {
+        const rate = solving('rate') ? found('rate') : input.rate;
+        return rate === null ? null : Math.round(rate * 1e6) / 1e4;
+    },
     set: (value) => {
-        input.rate = (value ?? 0) / 100;
+        input.rate = value === null ? Number.NaN : value / 100;
     },
 });
 const amount = computed<number | null>({
-    get: () => (solving('amount') ? MOCK_SOLVED.amount : input.amount),
+    get: () => (solving('amount') ? found('amount') : Number.isNaN(input.amount) ? null : input.amount),
     set: (value) => {
-        input.amount = value ?? 0;
+        input.amount = value ?? Number.NaN;
     },
 });
 const term = computed<number | null>({
-    get: () => (solving('term') ? MOCK_SOLVED.term : input.term),
+    get: () => (solving('term') ? found('term') : input.term || null),
     set: (value) => {
-        input.term = value ?? 1;
+        input.term = value ?? 0;
     },
 });
 
-const closes = computed(() => t('form.closes', [day(MOCK_RESULT.closes), plural('day', MOCK_RESULT.days)]));
+const closes = computed(() => (result.value ? t('form.closes', [day(result.value.closes), plural('day', result.value.days)]) : undefined));
 
 const regularOn = computed({
     get: () => input.regular !== null,
@@ -66,9 +74,13 @@ const everyItems = computed(() => [
     { id: 'quarter', label: t('flows.every.quarter') },
 ]);
 
-let nextId = 1;
 function addFlow(): void {
-    input.flows.push({ id: `f${nextId++}`, date: input.opened, amount: 50_000 });
+    // a month after the opening, or after the last operation: a new row rarely means the same day
+    // через месяц после открытия или последней операции: новая строка редко про тот же день
+    const last = input.flows.at(-1)?.date ?? input.opened;
+    const [y, m, d] = last.split('-').map(Number) as [number, number, number];
+    const next = new Date(Date.UTC(y, m, Math.min(d, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())));
+    input.flows.push({ id: newFlowId(), date: next.toISOString().slice(0, 10), amount: 50_000 });
 }
 function removeFlow(id: string): void {
     input.flows = input.flows.filter((flow) => flow.id !== id);
@@ -77,8 +89,42 @@ const flowsTitle = computed(() => {
     const count = input.flows.length + (input.regular ? 1 : 0);
     return count ? `${t('flows.title')} · ${count}` : t('flows.title');
 });
-const taxTitle = computed(() => (input.tax.on ? `${t('tax.title')} · ${t('tax.on')}` : t('tax.title')));
-const taxYear = MOCK_RESULT.taxYears[0]!;
+const taxTitle = computed(() => (input.tax.on ? `${t('tax.title')} · ${percent(input.tax.rate)}` : t('tax.title')));
+
+// countries likely for this browser first / вероятные для этого браузера страны первыми
+const presetItems = computed(() => sortPresets(browserLanguages()).map((preset) => ({ id: preset.id, label: regionName(preset.country) })));
+const presetModel = computed<string | null>({
+    get: () => input.tax.preset || null,
+    set: (id) => {
+        input.tax.preset = id ?? '';
+    },
+});
+const preset = computed(() => presetById(input.tax.preset));
+const presetNote = computed(() => {
+    const p = preset.value;
+    if (!p) return '';
+    if (p.id !== 'ru') return t(`tax.note.${p.id}` as 'tax.note.kz');
+    const year = taxYear.value;
+    const key = ruKeyRate(year);
+    const note = t('tax.note.ru', [String(year), amountText(p.free(year).free)]);
+    return key.guessed ? `${note} ${t('tax.note.ruGuess', [String(year), percent(key.rate)])}` : note;
+});
+// a number typed by hand makes the tax one's own / число, набранное руками, делает налог своим
+const taxRate = computed<number | null>({
+    get: () => Math.round(input.tax.rate * 1e6) / 1e4,
+    set: (value) => {
+        input.tax.preset = '';
+        input.tax.rate = (value ?? 0) / 100;
+    },
+});
+const taxFree = computed<number | null>({
+    get: () => input.tax.free,
+    set: (value) => {
+        input.tax.preset = '';
+        input.tax.free = value ?? 0;
+    },
+});
+const skipped = computed(() => result.value?.skipped ?? 0);
 </script>
 
 <template>
@@ -91,7 +137,7 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
 
             <div v-if="isGoal" class="form__goal">
                 <TaoFormField :label="t('goal.target')">
-                    <TaoInputNumber v-model="goal.target" :min="0" :step="10_000" :controls="false" />
+                    <TaoInputNumber v-model="goal.target" :min="0" :step="10_000" :precision="2" :controls="false" :format="amountText" />
                 </TaoFormField>
                 <TaoFormField :label="t('goal.solve')">
                     <TaoSegmented v-model="goal.solve" :aria-label="t('goal.solve')" block>
@@ -103,7 +149,7 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
             </div>
 
             <TaoFormField :label="t('form.amount')">
-                <TaoInputNumber v-model="amount" :min="0" :step="10_000" :precision="2" :controls="false" :read-only="solving('amount')" />
+                <TaoInputNumber v-model="amount" :min="0" :step="10_000" :precision="2" :controls="false" :format="amountText" :read-only="solving('amount')" />
                 <template v-if="solving('amount')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
             </TaoFormField>
 
@@ -119,7 +165,7 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
 
             <div class="form__pair">
                 <TaoFormField :label="t('form.rate')">
-                    <TaoInputNumber v-model="ratePercent" :min="0" :max="999" :step="0.1" :precision="3" :read-only="solving('rate')" />
+                    <TaoInputNumber v-model="ratePercent" :min="0" :max="9999" :step="0.1" :precision="4" :format="decimal" :read-only="solving('rate')" />
                     <template v-if="solving('rate')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
                 </TaoFormField>
                 <TaoFormField :label="t('form.opened')">
@@ -137,7 +183,7 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
                         <TaoSwitch v-model="regularOn" :label="t('flows.regular')" />
                         <div v-if="input.regular" class="form__pair">
                             <TaoFormField :label="t('flows.regularAmount')">
-                                <TaoInputNumber v-model="input.regular.amount" :min="0" :step="1000" :controls="false" />
+                                <TaoInputNumber v-model="input.regular.amount" :min="0" :step="1000" :precision="2" :controls="false" :format="amountText" />
                             </TaoFormField>
                             <TaoFormField :label="t('flows.everyLabel')">
                                 <TaoSelect v-model="input.regular.every" :items="everyItems" :clearable="false" />
@@ -149,10 +195,11 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
                             <p v-if="!input.flows.length" class="form__empty">{{ t('flows.none') }}</p>
                             <div v-for="flow in input.flows" :key="flow.id" class="form__flow">
                                 <TaoDate v-model="flow.date" editable :aria-label="t('flows.date')" />
-                                <TaoInputNumber v-model="flow.amount" :step="1000" :controls="false" :aria-label="t('flows.sum')" />
+                                <TaoInputNumber v-model="flow.amount" :step="1000" :precision="2" :controls="false" :format="amountText" :aria-label="t('flows.sum')" />
                                 <TaoButton variant="ghost" tone="neutral" icon="tao-trash" :aria-label="t('flows.remove')" @click="removeFlow(flow.id)" />
                             </div>
                             <p v-if="input.flows.length" class="form__note">{{ t('flows.signHint') }}</p>
+                            <p v-if="skipped" class="form__note form__note--warn">{{ t('flows.skipped', [String(skipped)]) }}</p>
                             <TaoButton variant="ghost" tone="neutral" icon="tao-plus" class="form__add" @click="addFlow">{{ t('flows.add') }}</TaoButton>
                         </div>
                     </div>
@@ -161,13 +208,23 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
                 <TaoSpoiler :title="taxTitle">
                     <div class="form__spoiler">
                         <TaoSwitch v-model="input.tax.on" :label="t('tax.on')" />
-                        <p class="form__note">
-                            {{ t('tax.hint', [String(taxYear.year), whole(taxYear.free)]) }}
-                            <template v-if="taxYear.guessed"><br />{{ t('tax.guess', [String(taxYear.year), percent(0.16)]) }}</template>
-                        </p>
-                        <TaoFormField v-if="input.tax.on" :label="t('tax.other')" :hint="t('tax.otherHint')">
-                            <TaoInputNumber v-model="input.tax.otherIncome" :min="0" :step="1000" :controls="false" />
-                        </TaoFormField>
+                        <template v-if="input.tax.on">
+                            <TaoFormField :label="t('tax.preset')" :hint="presetNote || undefined">
+                                <TaoCombobox v-model="presetModel" :items="presetItems" :placeholder="t('tax.own')" :clearable="false" />
+                            </TaoFormField>
+                            <div class="form__pair">
+                                <TaoFormField :label="t('tax.rate')">
+                                    <TaoInputNumber v-model="taxRate" :min="0" :max="100" :step="1" :precision="4" :controls="false" :format="decimal" />
+                                </TaoFormField>
+                                <TaoFormField :label="t('tax.free')">
+                                    <TaoInputNumber v-model="taxFree" :min="0" :step="1000" :precision="2" :controls="false" :format="amountText" />
+                                </TaoFormField>
+                            </div>
+                            <TaoFormField :label="t('tax.other')" :hint="t('tax.otherHint')">
+                                <TaoInputNumber v-model="input.tax.otherIncome" :min="0" :step="1000" :precision="2" :controls="false" :format="amountText" />
+                            </TaoFormField>
+                            <p class="form__note">{{ t('tax.how') }}</p>
+                        </template>
                     </div>
                 </TaoSpoiler>
             </div>
@@ -226,6 +283,10 @@ const taxYear = MOCK_RESULT.taxYears[0]!;
     margin: 0;
     color: var(--tao-color-text-muted);
     font-size: 13px;
+}
+
+.form__note--warn {
+    color: var(--tao-color-warning);
 }
 
 .form__flow {

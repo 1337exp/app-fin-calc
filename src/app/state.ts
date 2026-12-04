@@ -1,19 +1,25 @@
 /**
  * What the person typed: the terms of the deposit and the goal mode. The page reads and writes it; the result is counted
- * from it.
- * Что ввёл человек: условия вклада и режим цели. Страница читает и пишет это состояние, результат считается из него.
+ * from it (`calc.ts`), and it is kept in the link and in the browser (`persist.ts`).
+ * Что ввёл человек: условия вклада и режим цели. Страница читает и пишет это состояние, результат считается из него (`calc.ts`),
+ * а хранится оно в ссылке и в браузере (`persist.ts`).
  */
 import { reactive } from 'vue';
-import type { DepositInput } from '@/core/types';
+import { today } from '@/core/day';
+import { sortPresets } from '@/core/tax';
+import type { DepositInput, TaxInput } from '@/core/types';
 
+export { today };
 export type Mode = 'income' | 'goal';
 export type Solve = 'amount' | 'rate' | 'term';
 
-/** Today as `YYYY-MM-DD` in the local calendar. / Сегодня в местном календаре. */
-export function today(): string {
-    const now = new Date();
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** The languages of the browser, the likely country of the tax first. / Языки браузера: по ним угадываем страну налога. */
+export const browserLanguages = (): readonly string[] => (typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]);
+
+/** The tax as the likely country has it; off until asked. / Налог вероятной страны; выключен, пока не попросили. */
+export function defaultTax(year = new Date().getFullYear()): TaxInput {
+    const preset = sortPresets(browserLanguages())[0]!;
+    return { on: false, preset: preset.id, rate: preset.rate, free: preset.free(year).free, otherIncome: 0 };
 }
 
 export function defaultInput(): DepositInput {
@@ -26,19 +32,22 @@ export function defaultInput(): DepositInput {
         capitalization: 'month',
         regular: null,
         flows: [],
-        tax: { on: false, otherIncome: 0 },
+        tax: defaultTax(),
     };
 }
 
-export const input = reactive<DepositInput>(defaultInput());
+export interface Goal {
+    mode: Mode;
+    target: number;
+    solve: Solve;
+}
 
-export const goal = reactive({
-    mode: 'income' as Mode,
-    target: 500_000,
-    solve: 'amount' as Solve,
-});
+export const defaultGoal = (): Goal => ({ mode: 'income', target: 500_000, solve: 'amount' });
+
+export const input = reactive<DepositInput>(defaultInput());
+export const goal = reactive<Goal>(defaultGoal());
 
 export function reset(): void {
     Object.assign(input, defaultInput());
-    Object.assign(goal, { mode: 'income', target: 500_000, solve: 'amount' });
+    Object.assign(goal, defaultGoal());
 }

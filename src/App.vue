@@ -5,17 +5,44 @@
  * Один экран: условия слева, результат справа, график под ними. Язык и тема это настройки набора, наши тексты идут за его языком.
  */
 import { onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
-import { TaoHosts, TaoLanguageSwitch, TaoTag, TaoThemeToggle, createKitPrefs } from '@1337exp/taoui';
+import { TaoHosts, TaoLanguageSwitch, TaoThemeToggle, createKitPrefs } from '@1337exp/taoui';
 import { applyLocale, useI18n } from '@/i18n';
 import DepositForm from '@/ui/DepositForm.vue';
 import ResultCard from '@/ui/ResultCard.vue';
 import ScheduleCard from '@/ui/ScheduleCard.vue';
 import { money } from '@/app/format';
-import { MOCK_RESULT } from '@/app/mock';
+import { keepPresetLive, result } from '@/app/calc';
+import { encode, forget, load, save } from '@/app/persist';
+import { defaultGoal, defaultInput, goal, input } from '@/app/state';
 
 const prefs = createKitPrefs({ key: 'fincalc' });
 applyLocale(prefs.locale.value);
 watch(prefs.locale, (code) => applyLocale(code));
+
+// the link of the page first, else the last calculation, else the defaults / сначала ссылка, потом последний расчёт
+const loaded = load(location.search);
+if (loaded) {
+    Object.assign(input, loaded.input);
+    Object.assign(goal, loaded.goal);
+}
+keepPresetLive();
+
+// every change goes to the address bar and to the browser; the defaults leave both clean
+// каждое изменение уходит в адресную строку и в браузер; начальные значения оставляют обе чистыми
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+watch([input, goal], () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        const query = encode(input, goal).toString();
+        if (query === encode(defaultInput(), defaultGoal()).toString()) {
+            forget();
+            history.replaceState(history.state, '', location.pathname);
+        } else {
+            save(input, goal);
+            history.replaceState(history.state, '', `${location.pathname}?${query}`);
+        }
+    }, 300);
+}, { deep: true });
 
 const { t } = useI18n();
 watchEffect(() => {
@@ -47,7 +74,6 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
                 <p class="head__lead">{{ t('app.lead') }}</p>
             </div>
             <div class="head__tools">
-                <TaoTag tone="warning" flat>{{ t('app.mock') }}</TaoTag>
                 <TaoLanguageSwitch v-model="prefs.locale.value" :languages="['ru', 'en']" :apply="false" />
                 <TaoThemeToggle v-model="prefs.mode.value" system :apply="false" />
             </div>
@@ -58,11 +84,11 @@ const showResult = (): void => resultCard.value?.$el.scrollIntoView({ behavior: 
                 <DepositForm />
                 <ResultCard ref="resultCard" class="main__result" />
             </div>
-            <ScheduleCard />
+            <ScheduleCard v-if="result" />
         </main>
-        <button v-if="resultHidden" type="button" class="peek" @click="showResult">
+        <button v-if="resultHidden && result" type="button" class="peek" @click="showResult">
             <span class="peek__label">{{ t('result.final') }}</span>
-            <strong class="peek__value num">{{ money(MOCK_RESULT.final) }}</strong>
+            <strong class="peek__value num">{{ money(result.final) }}</strong>
         </button>
         <TaoHosts />
     </div>

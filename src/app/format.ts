@@ -47,3 +47,22 @@ export function day(iso: string): string {
 export function dayShort(iso: string): string {
     return new Intl.DateTimeFormat(tag(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(utc(iso));
 }
+
+/** A sum in a field: digit groups, cents only when there are any (400 000, 1 250,5). / Сумма в поле: разряды, копейки если есть. */
+export function amount(value: number): string {
+    return `${value < 0 ? MINUS : ''}${number(value, 2, 0)}`;
+}
+
+/** The name of a country in the language of the page: RU → Россия / Russia. / Название страны на языке страницы. */
+export function regionName(code: string): string {
+    try {
+        return new Intl.DisplayNames([tag()], { type: 'region' }).of(code) ?? code;
+    } catch {
+        return code;
+    }
+}
+
+/** A plain number in a field, up to four decimals in the way of the language: 26,375. / Простое число в поле: 26,375. */
+export function decimal(value: number): string {
+    return `${value < 0 ? MINUS : ''}${number(value, 4, 0)}`;
+}
