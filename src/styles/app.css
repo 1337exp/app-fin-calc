@@ -1,0 +1,27 @@
+html,
+body,
+#app {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    background: var(--tao-color-bg);
+    color: var(--tao-color-text);
+    font-family: var(--tao-font-family, system-ui, sans-serif);
+}
+
+/* softer corners than the default of TaoUI, as in fin-view and app-invest / скругления мягче, как в fin-view и app-invest */
+:root {
+    --tao-radius-sm: 6px;
+    --tao-radius-md: 10px;
+    --tao-radius-lg: 14px;
+    --tao-radius-control: 10px;
+    --tao-radius-panel: 18px;
+}
+
+/* figures line up in columns / цифры встают столбиками */
+.num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
