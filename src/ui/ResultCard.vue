@@ -66,7 +66,7 @@ async function askReset(): Promise<void> {
 </script>
 
 <template>
-    <TaoCard class="result" :aria-label="t('result.title')">
+    <TaoCard class="result" surface="glass" :aria-label="t('result.title')">
         <div v-if="!result" class="result__body">
             <p class="result__trouble" aria-live="polite">{{ t(`result.trouble.${trouble ?? 'nothing'}`) }}</p>
             <div class="result__actions">

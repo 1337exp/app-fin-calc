@@ -130,7 +130,7 @@ const skipped = computed(() => result.value?.skipped ?? 0);
 </script>
 
 <template>
-    <TaoCard class="form" :aria-label="t('form.label')">
+    <TaoCard class="form" surface="glass" :aria-label="t('form.label')">
         <div class="form__body">
             <TaoSegmented v-model="goal.mode" :legend="t('mode.label')" block>
                 <TaoSegmentedOption value="income">{{ t('mode.income') }}</TaoSegmentedOption>
@@ -163,10 +163,10 @@ const skipped = computed(() => result.value?.skipped ?? 0);
 
             <TaoFormField :label="t('form.term')" :hint="closes">
                 <div class="form__term">
-                    <TaoDragNumber :model-value="term ?? 0" :min="1" :read-only="solving('term')" @update:model-value="term = $event" />
-                    <TaoSegmented v-model="input.termUnit" :aria-label="t('form.termUnit')" :disabled="solving('term')">
+                    <TaoSegmented v-model="input.termUnit" :aria-label="t('form.termUnit')" :disabled="solving('term')" block>
                         <TaoSegmentedOption v-for="unit in UNITS" :key="unit" :value="unit">{{ t(`form.unit.${unit}`) }}</TaoSegmentedOption>
                     </TaoSegmented>
+                    <TaoDragNumber :model-value="term ?? 0" :min="1" :read-only="solving('term')" @update:model-value="term = $event" />
                 </div>
                 <template v-if="solving('term')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
             </TaoFormField>
@@ -251,8 +251,24 @@ const skipped = computed(() => result.value?.skipped ?? 0);
 
 .form__term {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--tao-space-2);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--tao-space-4);
+}
+
+/* three units in half of the width: less air inside, no wrapping / три единицы в половине ширины: меньше воздуха внутри, без переноса */
+.form__term :deep(.tao-segmented-option__face) {
+    padding-inline: var(--tao-space-1);
+    white-space: nowrap;
+}
+
+/* the «solved» tag is taller than the label: its height must not push the field down, it hangs over the line instead / тег «Подобрано» выше подписи: его высота не должна сдвигать поле, он выступает за строку */
+:deep(.tao-form-field__head > .tao-tag) {
+    margin-block: -8px;
+}
+
+/* the drag number would keep its own minimal width and run out of a narrow column / поле с протяжкой держит свою минимальную ширину и вылезает из узкой колонки */
+:deep(.tao-drag-number) {
+    min-width: 0;
 }
 
 .form__pair {

@@ -65,7 +65,7 @@ async function copyTable(): Promise<void> {
 </script>
 
 <template>
-    <TaoCard class="schedule" :padding="narrow ? 12 : undefined" :aria-label="t('schedule.title')">
+    <TaoCard class="schedule" surface="glass" :padding="narrow ? 12 : undefined" :aria-label="t('schedule.title')">
         <div class="schedule__body">
             <header class="schedule__head">
                 <div>
