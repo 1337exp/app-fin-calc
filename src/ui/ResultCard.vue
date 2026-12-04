@@ -92,10 +92,7 @@ async function askReset(): Promise<void> {
                 </div>
             </div>
 
-            <div class="result__growth">
-                <TaoSparkline :values="balances" :label="t('result.growth')" tone="success" area dot :height="48" />
-                <span class="result__caption">{{ t('result.growth') }} · {{ plural('period', result.rows.length) }}</span>
-            </div>
+            <TaoSparkline :values="balances" :label="t('result.growth')" tone="success" area dot :height="48" />
 
             <ShareBar :parts="parts.filter((part) => part.value > 0)" :label="t('result.share')" />
 
@@ -113,13 +110,16 @@ async function askReset(): Promise<void> {
                 </template>
             </dl>
 
-            <p v-if="extra > 0" class="result__note">{{ t('result.extra', [money(extra)]) }}</p>
+            <div class="result__growth">
+                <span class="result__caption">{{ t('result.growth') }} · {{ plural('period', result.rows.length) }}</span>
+                <span v-if="extra > 0" class="result__note">{{ t('result.extra', [money(extra)]) }}</span>
+            </div>
 
             <TaoDivider class="result__divider" />
 
             <div class="result__actions">
-                <TaoButton variant="ghost" tone="neutral" icon="link" @click="copyLink">{{ t('result.copyLink') }}</TaoButton>
                 <TaoButton variant="ghost" tone="danger" icon="reset" @click="askReset">{{ t('result.reset') }}</TaoButton>
+                <TaoButton variant="ghost" tone="neutral" icon="link" @click="copyLink">{{ t('result.copyLink') }}</TaoButton>
             </div>
         </div>
     </TaoCard>
