@@ -92,6 +92,11 @@ async function askReset(): Promise<void> {
                 </div>
             </div>
 
+            <div class="result__growth">
+                <TaoSparkline :values="balances" :label="t('result.growth')" tone="success" area dot :height="48" />
+                <span class="result__caption">{{ t('result.growth') }} · {{ plural('period', result.rows.length) }}</span>
+            </div>
+
             <ShareBar :parts="parts.filter((part) => part.value > 0)" :label="t('result.share')" />
 
             <dl class="result__parts">
@@ -110,10 +115,7 @@ async function askReset(): Promise<void> {
 
             <p v-if="extra > 0" class="result__note">{{ t('result.extra', [money(extra)]) }}</p>
 
-            <div class="result__growth">
-                <span class="result__caption">{{ t('result.growth') }} · {{ plural('period', result.rows.length) }}</span>
-                <TaoSparkline :values="balances" :label="t('result.growth')" tone="success" area dot :height="48" />
-            </div>
+            <TaoDivider class="result__divider" />
 
             <div class="result__actions">
                 <TaoButton variant="ghost" tone="neutral" icon="link" @click="copyLink">{{ t('result.copyLink') }}</TaoButton>
@@ -191,10 +193,11 @@ async function askReset(): Promise<void> {
     margin: 0;
 }
 
+/* the same two columns as the stats above: a sum starts where «Эффективная ставка» starts, not at the far edge / те же две колонки, что у показателей выше: сумма начинается там же, где «Эффективная ставка», а не у дальнего края */
 .result__part {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--tao-space-4);
-    justify-content: space-between;
 }
 
 .result__part dt {
@@ -229,6 +232,11 @@ async function askReset(): Promise<void> {
 .result__growth {
     display: grid;
     gap: var(--tao-space-2);
+}
+
+/* the divider brings its own margin on top of the gap of the body: without it the space is half as big (`size` is only for `variant="gap"`) / у разделителя свой отступ поверх зазора тела: без него места вдвое меньше (`size` только у `variant="gap"`) */
+.result__divider {
+    margin: 0;
 }
 
 .result__actions {

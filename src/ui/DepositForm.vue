@@ -10,6 +10,7 @@ import {
     TaoCard,
     TaoCombobox,
     TaoDate,
+    TaoDragNumber,
     TaoFormField,
     TaoInputNumber,
     TaoSegmented,
@@ -155,14 +156,14 @@ const skipped = computed(() => result.value?.skipped ?? 0);
                     <template v-if="solving('amount')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
                 </TaoFormField>
                 <TaoFormField :label="t('form.rate')">
-                    <TaoInputNumber v-model="ratePercent" :min="0" :max="9999" :step="0.1" :precision="4" :format="decimal" :read-only="solving('rate')" />
+                    <TaoDragNumber v-model="ratePercent" :min="0" :max="9999" :step="0.1" :precision="4" :format="decimal" :read-only="solving('rate')" />
                     <template v-if="solving('rate')" #label-end><TaoTag tone="info" flat size="small">{{ t('goal.solved') }}</TaoTag></template>
                 </TaoFormField>
             </div>
 
             <TaoFormField :label="t('form.term')" :hint="closes">
                 <div class="form__term">
-                    <TaoInputNumber v-model="term" :min="1" :read-only="solving('term')" />
+                    <TaoDragNumber v-model="term" :min="1" :read-only="solving('term')" />
                     <TaoSegmented v-model="input.termUnit" :aria-label="t('form.termUnit')" :disabled="solving('term')">
                         <TaoSegmentedOption v-for="unit in UNITS" :key="unit" :value="unit">{{ t(`form.unit.${unit}`) }}</TaoSegmentedOption>
                     </TaoSegmented>
