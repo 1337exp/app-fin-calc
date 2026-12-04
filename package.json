@@ -2,7 +2,7 @@
     "name": "app-fin-calc",
     "version": "0.1.0",
     "private": true,
-    "description": "A quick deposit interest calculator: amount, term, rate, compounding, top-ups and withdrawals, tax, a goal mode and the payment calendar, counted by days as a bank does.",
+    "description": "A quick return calculator for money at interest: amount, term, rate, compounding, top-ups and withdrawals, tax, a goal mode and the payment calendar, counted by days as a bank does.",
     "type": "module",
     "license": "MIT",
     "scripts": {

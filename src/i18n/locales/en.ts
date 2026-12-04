@@ -3,8 +3,8 @@ import type ru from './ru';
 /** English: the shape of the Russian dictionary, checked by the compiler. / Английский: форма русского словаря. */
 const en: typeof ru = {
     app: {
-        title: 'Deposit calculator',
-        lead: 'What a deposit will earn, counted by days as a bank does.',
+        title: 'Return calculator',
+        lead: 'What money at interest will earn, counted by days as a bank does.',
     },
     mode: {
         label: 'What to count',
@@ -12,13 +12,13 @@ const en: typeof ru = {
         goal: 'Goal',
     },
     form: {
-        label: 'Terms of the deposit',
+        label: 'Terms',
         amount: 'Amount',
         term: 'Term',
         termUnit: 'Unit of the term',
         unit: { day: 'days', month: 'mo', year: 'yrs' },
-        opened: 'Opened on',
-        closes: 'The deposit closes on {0} · {1}',
+        opened: 'Starts on',
+        closes: 'The term ends on {0} · {1}',
         rate: 'Rate, % a year',
         capitalization: 'Compounding',
         cap: {
@@ -31,7 +31,6 @@ const en: typeof ru = {
             half: 'Every half a year',
             year: 'Yearly',
         },
-        capHint: 'The interest is added to the deposit and earns interest itself.',
     },
     flows: {
         title: 'Top-ups and withdrawals',
@@ -55,16 +54,17 @@ const en: typeof ru = {
         own: 'Numbers of my own',
         rate: 'Tax rate, %',
         free: 'Tax-free a year',
-        how: 'The tax is counted by the year the interest is paid and is paid apart from the deposit.',
+        how: 'The tax is counted by the year the interest is paid and is paid apart, the sum is not lowered by it.',
         other: 'Other interest income this year',
         otherHint: 'Interest from other deposits and accounts: the tax-free part is shared by all.',
         note: {
-            ru: 'Tax-free: 1,000,000 × the highest key rate of the year; in {0} that is {1}. Above 2.4 million of all income of the year the rate is 15 %.',
-            ruGuess: 'The key rate of {0} is not known yet: the last one is taken, {1}.',
+            ru: 'Tax-free: 1,000,000 × the highest key rate of the year; in {0} that is {1}. Above 2.4 million of investment income a year the rate is 15 %.',
+            ruLater: 'Tax-free: 1,000,000 × the highest key rate of the year before; in {0} that is {1}. From 2027 the bank withholds the tax, and interest joins all the other income: 13 to 22 % by the total, 13 % is taken.',
+            ruGuess: 'The highest key rate of {0} is not known yet: the rate now is taken, {1}.',
             kz: 'Interest on deposits in the banks of Kazakhstan is not taxed.',
             ua: '18 % income tax and a 5 % military levy, withheld by the bank.',
             de: '25 % tax and the 5.5 % solidarity surcharge on it; €1,000 a year tax-free. Church tax is not counted.',
-            gb: '20 % at the basic rate; £1,000 a year tax-free. At the higher rate 40 % and £500.',
+            gb: '20 % at the basic rate, 22 % from 6 April 2027; £1,000 a year tax-free. At the higher rate 40 % (42 % from 2027) and £500.',
             us: 'Interest is taxed as ordinary income: the federal rate is 10 to 37 %, 22 % is taken. State tax is not counted.',
             pl: '19 % of the interest, withheld by the bank.',
             it: '26 % of the interest on deposits, withheld by the bank.',
@@ -102,11 +102,11 @@ const en: typeof ru = {
         needTerm: 'You need a term of',
         reached: 'At the end of the term: {0}',
         trouble: {
-            amount: 'Enter the amount of the deposit.',
+            amount: 'Enter the amount.',
             term: 'A term from 1 day to 100 years.',
             rate: 'Enter the rate.',
-            date: 'Enter the opening date.',
-            nothing: 'Put at least something into the deposit.',
+            date: 'Enter the start date.',
+            nothing: 'Put in at least something.',
             unreachable: 'The goal cannot be reached on these terms: change the terms or the goal.',
             target: 'Enter the sum you want to get.',
         },

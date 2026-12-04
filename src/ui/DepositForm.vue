@@ -24,7 +24,7 @@ import { amount as amountText, day, decimal, percent, regionName } from '@/app/f
 import { result, solved, taxYear } from '@/app/calc';
 import { newFlowId } from '@/app/persist';
 import { browserLanguages, goal, input, type Solve } from '@/app/state';
-import { presetById, ruKeyRate, sortPresets } from '@/core/tax';
+import { presetById, ruKeyRate, ruKeyYear, sortPresets } from '@/core/tax';
 import { CAPITALIZATIONS, type TermUnit } from '@/core/types';
 
 const { t } = useI18n();
@@ -105,9 +105,10 @@ const presetNote = computed(() => {
     if (!p) return '';
     if (p.id !== 'ru') return t(`tax.note.${p.id}` as 'tax.note.kz');
     const year = taxYear.value;
-    const key = ruKeyRate(year);
-    const note = t('tax.note.ru', [String(year), amountText(p.free(year).free)]);
-    return key.guessed ? `${note} ${t('tax.note.ruGuess', [String(year), percent(key.rate)])}` : note;
+    const keyYear = ruKeyYear(year);
+    const key = ruKeyRate(keyYear);
+    const note = t(year === keyYear ? 'tax.note.ru' : 'tax.note.ruLater', [String(year), amountText(p.free(year).free)]);
+    return key.guessed ? `${note} ${t('tax.note.ruGuess', [String(keyYear), percent(key.rate)])}` : note;
 });
 // a number typed by hand makes the tax one's own / число, набранное руками, делает налог своим
 const taxRate = computed<number | null>({
@@ -173,7 +174,7 @@ const skipped = computed(() => result.value?.skipped ?? 0);
                 </TaoFormField>
             </div>
 
-            <TaoFormField :label="t('form.capitalization')" :hint="input.capitalization === 'none' ? undefined : t('form.capHint')">
+            <TaoFormField :label="t('form.capitalization')">
                 <TaoSelect v-model="input.capitalization" :items="capItems" :clearable="false" />
             </TaoFormField>
 

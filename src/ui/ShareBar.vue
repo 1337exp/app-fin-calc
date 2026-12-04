@@ -37,7 +37,9 @@ const total = computed(() => props.parts.reduce((sum, part) => sum + Math.max(0,
 
 .share__part {
     flex-basis: 0;
-    min-width: 4px;
+    /* A small share is still a whole pill, not a sliver clipped by the round end of the bar.
+       Малая доля всё равно целая пилюля, а не обрезок под круглым концом полосы. */
+    min-width: 16px;
     border-radius: 999px;
     transition: flex-grow 0.3s ease;
 }

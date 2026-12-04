@@ -78,7 +78,7 @@ export function decode(p: URLSearchParams): { input: DepositInput; goal: Goal } 
     if (tx) {
         const preset = presetById(tx);
         const own = /^_([\d.]+)_([\d.]+)$/.exec(tx);
-        if (preset) Object.assign(input.tax, { on: true, preset: preset.id, rate: preset.rate });
+        if (preset) Object.assign(input.tax, { on: true, preset: preset.id, rate: preset.rate(Number(input.opened.slice(0, 4))) });
         else if (own) Object.assign(input.tax, { on: true, preset: '', rate: Number(own[1]) / 100, free: Number(own[2]) });
         input.tax.otherIncome = Math.max(0, num(p.get('ti')) ?? 0);
     }

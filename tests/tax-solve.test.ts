@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from '@/core/deposit';
 import { kept, solve } from '@/core/solve';
-import { presetById, ruKeyRate, sortPresets, taxOfYear } from '@/core/tax';
+import { presetById, ruKeyRate, ruKeyYear, sortPresets, taxOfYear } from '@/core/tax';
 import type { DepositInput } from '@/core/types';
 
 const input = (over: Partial<DepositInput> = {}): DepositInput => ({
@@ -37,12 +37,20 @@ describe('tax', () => {
         expect(none.taxYears.map((y) => y.year)).toEqual([2027]);
     });
 
-    it('Russia: 1 000 000 × the key rate of the year; a year not known yet takes the last one', () => {
+    it('Russia: 1 000 000 × the key rate of the year, from 2027 of the year before; a year not known yet takes the rate now', () => {
         const ru = presetById('ru')!;
         expect(ru.free(2026)).toEqual({ free: 160_000, guessed: false });
         expect(ru.free(2024)).toEqual({ free: 210_000, guessed: false });
-        expect(ru.free(2027)).toEqual({ free: 160_000, guessed: true });
+        expect(ru.free(2027)).toEqual({ free: 160_000, guessed: false });
+        expect(ru.free(2028)).toEqual({ free: 140_000, guessed: true });
         expect(ruKeyRate(2027).guessed).toBe(true);
+        expect(ruKeyYear(2026)).toBe(2026);
+        expect(ruKeyYear(2027)).toBe(2026);
+    });
+
+    it('the UK: 22 % from the tax year of April 2027', () => {
+        const gb = presetById('gb')!;
+        expect([gb.rate(2026), gb.rate(2027)]).toEqual([0.2, 0.22]);
     });
 
     it('the presets likely for the browser come first', () => {

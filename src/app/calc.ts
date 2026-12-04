@@ -47,7 +47,7 @@ export function keepPresetLive(): void {
     watchEffect(() => {
         const preset = presetById(input.tax.preset);
         if (!preset) return;
-        input.tax.rate = preset.rate;
+        input.tax.rate = preset.rate(taxYear.value);
         input.tax.free = preset.free(taxYear.value).free;
     });
 }

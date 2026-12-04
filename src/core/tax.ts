@@ -34,13 +34,26 @@ export const RU_KEY_RATES: readonly { year: number; rate: number }[] = [
     { year: 2026, rate: 0.16 },
 ];
 
-/** The key rate of a year; a year after the table takes the last one and is a guess. / Ключевая ставка года; после таблицы догадка. */
+/**
+ * The key rate now (December 2026): the guess for a year whose highest rate is not known yet, as it starts from this one.
+ * Ключевая ставка сейчас (декабрь 2026): догадка для года, чья наибольшая ставка ещё неизвестна, ведь он начнётся с неё.
+ */
+export const RU_KEY_RATE_NOW = 0.14;
+
+/** The highest key rate of a year; a year after the table takes the rate now and is a guess. / Ставка года; после таблицы догадка. */
 export function ruKeyRate(year: number): { rate: number; guessed: boolean } {
     const known = RU_KEY_RATES.find((k) => k.year === year);
     if (known) return { rate: known.rate, guessed: false };
-    const before = RU_KEY_RATES.filter((k) => k.year < year).at(-1) ?? RU_KEY_RATES[0]!;
-    return { rate: before.rate, guessed: true };
+    if (year < RU_KEY_RATES[0]!.year) return { rate: RU_KEY_RATES[0]!.rate, guessed: true };
+    return { rate: RU_KEY_RATE_NOW, guessed: true };
 }
+
+/**
+ * The year whose key rate makes the free part of interest income of `year`: the same year up to 2026; from 2027 the year
+ * before (the law of November 2026), so the free part is known when the year starts.
+ * Год, чья ключевая ставка даёт необлагаемую часть процентов `year`: тот же год до 2026; с 2027 предыдущий (закон ноября 2026).
+ */
+export const ruKeyYear = (year: number): number => (year >= 2027 ? year - 1 : year);
 
 export interface TaxPreset {
     /** Lower case, as the note of the preset in the texts: `tax.note.<id>`. / Как пояснение пресета в текстах. */
@@ -49,15 +62,17 @@ export interface TaxPreset {
     country: string;
     /** The languages of the people it is likely for. / Языки, для которых он вероятен. */
     langs: readonly string[];
-    rate: number;
+    /** The rate for the interest of a year. / Ставка для процентов года. */
+    rate(year: number): number;
     /** The free part of a year, and whether it is a guess. / Необлагаемая часть года и догадка ли это. */
     free(year: number): { free: number; guessed: boolean };
 }
 
 const fixed = (free: number) => (): { free: number; guessed: boolean } => ({ free, guessed: false });
+const flat = (rate: number) => (): number => rate;
 
 /**
- * As of December 2026; each one has a note in the texts with what it leaves out.
+ * As of December 2026, checked against the news and the tax services of the countries; each one has a note in the texts with what it leaves out.
  * На декабрь 2026; у каждого пояснение в текстах, что он не учитывает.
  */
 export const TAX_PRESETS: readonly TaxPreset[] = [
@@ -65,20 +80,21 @@ export const TAX_PRESETS: readonly TaxPreset[] = [
         id: 'ru',
         country: 'RU',
         langs: ['ru'],
-        rate: 0.13,
+        rate: flat(0.13),
         free(year) {
-            const key = ruKeyRate(year);
+            const key = ruKeyRate(ruKeyYear(year));
             return { free: Math.round(1_000_000 * key.rate), guessed: key.guessed };
         },
     },
-    { id: 'kz', country: 'KZ', langs: ['kk', 'ru'], rate: 0, free: fixed(0) },
-    { id: 'ua', country: 'UA', langs: ['uk'], rate: 0.23, free: fixed(0) },
-    { id: 'de', country: 'DE', langs: ['de'], rate: 0.26375, free: fixed(1000) },
-    { id: 'gb', country: 'GB', langs: ['en'], rate: 0.2, free: fixed(1000) },
-    { id: 'us', country: 'US', langs: ['en'], rate: 0.22, free: fixed(0) },
-    { id: 'pl', country: 'PL', langs: ['pl'], rate: 0.19, free: fixed(0) },
-    { id: 'it', country: 'IT', langs: ['it'], rate: 0.26, free: fixed(0) },
-    { id: 'es', country: 'ES', langs: ['es', 'ca'], rate: 0.19, free: fixed(0) },
+    { id: 'kz', country: 'KZ', langs: ['kk', 'ru'], rate: flat(0), free: fixed(0) },
+    { id: 'ua', country: 'UA', langs: ['uk'], rate: flat(0.23), free: fixed(0) },
+    { id: 'de', country: 'DE', langs: ['de'], rate: flat(0.26375), free: fixed(1000) },
+    // the savings basic rate is 22 % from the tax year starting on 6 April 2027 / с налогового года от 6 апреля 2027 ставка 22 %
+    { id: 'gb', country: 'GB', langs: ['en'], rate: (year) => (year >= 2027 ? 0.22 : 0.2), free: fixed(1000) },
+    { id: 'us', country: 'US', langs: ['en'], rate: flat(0.22), free: fixed(0) },
+    { id: 'pl', country: 'PL', langs: ['pl'], rate: flat(0.19), free: fixed(0) },
+    { id: 'it', country: 'IT', langs: ['it'], rate: flat(0.26), free: fixed(0) },
+    { id: 'es', country: 'ES', langs: ['es', 'ca'], rate: flat(0.19), free: fixed(0) },
 ];
 
 export const presetById = (id: string): TaxPreset | undefined => TAX_PRESETS.find((p) => p.id === id);

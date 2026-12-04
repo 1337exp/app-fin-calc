@@ -2,9 +2,9 @@
 
 **English** · [Русский](README.ru.md)
 
-A deposit calculator on one screen: what a deposit will earn, counted by days as a bank does. There is no currency: it does not change the sums, so the page shows only numbers.
+A return calculator on one screen: what money at interest will earn (a deposit, a savings account, a loan), counted by days as a bank does. There is no currency: it does not change the sums, so the page shows only numbers.
 
-![The deposit calculator](docs/media/main-en.png)
+![The return calculator](docs/media/main-en.png)
 
 **Stack:** Vue 3 + TypeScript + Vite, the UI on [TaoUI](https://www.npmjs.com/package/@1337exp/taoui) 6, the texts and the memory on [TaoUX](https://www.npmjs.com/package/@1337exp/taoux) (`i18n`, `storage`), the Roboto font. Tests: Vitest.
 
@@ -19,7 +19,7 @@ npm run screenshot   # the pictures of the README (needs Chrome or Edge)
 
 ## What it does
 
-- **Income.** Enter the amount, the term (days, months or years), the rate, the opening day and the compounding: none, daily, or every 1, 2, 3, 4, 6 or 12 months. You get:
+- **Income.** Enter the amount, the term (days, months or years), the rate, the start day and the compounding: none, daily, or every 1, 2, 3, 4, 6 or 12 months. You get:
   - the sum at the end of the term;
   - the income and **what it is as a share of the money put in** ("+5 % in a week");
   - the effective rate a year;
@@ -27,8 +27,10 @@ npm run screenshot   # the pictures of the README (needs Chrome or Edge)
 - **Goal.** Enter what you want by the end of the term and pick what to find: the amount, the rate or the term. You get the smallest value that reaches the goal, to a cent, to 0.01 % or to a whole term. With the tax on, the goal is counted after the tax.
 - **Top-ups and withdrawals.** A regular top-up comes every month or quarter, and one-off operations come on their days; a withdrawal is an amount with a minus. Operations outside the term are not counted, and the page says so.
 - **Tax.** The rate and the tax-free amount a year are plain fields. A country preset fills them in and notes what it leaves out. Countries likely for the languages of the browser come first in the list.
-  - Russia: 1,000,000 × the highest key rate of the year is tax-free. When the year's rate is not known yet, the last known one is taken, and the page says so.
-  - Other presets: Kazakhstan, Ukraine, Germany, the UK, the US, Poland, Italy and Spain.
+  - Russia: 1,000,000 × the highest key rate of the year is tax-free, and from 2027 the rate of the year before. When the rate is not known yet, the rate now is taken, and the page says so.
+  - The UK: 22 % instead of 20 % from 6 April 2027.
+  - Other presets: Kazakhstan, Ukraine, Germany, the US, Poland, Italy and Spain.
+  - The numbers were checked against the news and the tax services of the countries in December 2026.
   - Other interest of the year shares the same tax-free part.
 - **Interest calendar.** One row a compounding, or one row a month when the interest is daily or paid at the end. Each row shows the days, the operations, the interest and the balance, with a total under them. "Copy the table" pastes into a spreadsheet as columns.
 - **Link and memory.** The calculation lives in the address bar: "Copy the link" gives all of it. The browser remembers the last calculation. A deposit opened "today" opens today again next time.

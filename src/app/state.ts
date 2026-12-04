@@ -19,7 +19,7 @@ export const browserLanguages = (): readonly string[] => (typeof navigator === '
 /** The tax as the likely country has it; off until asked. / Налог вероятной страны; выключен, пока не попросили. */
 export function defaultTax(year = new Date().getFullYear()): TaxInput {
     const preset = sortPresets(browserLanguages())[0]!;
-    return { on: false, preset: preset.id, rate: preset.rate, free: preset.free(year).free, otherIncome: 0 };
+    return { on: false, preset: preset.id, rate: preset.rate(year), free: preset.free(year).free, otherIncome: 0 };
 }
 
 export function defaultInput(): DepositInput {
